@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIMULADOR ELIMINATORIAS CONCACAF - GRUPO A</title>
+  <style>
+    :root{
+      --green:#2e7d32;
+      --green-soft:#c8e6c9;
+      --orange:#ef6c00;
+      --orange-soft:#ffe0b2;
+      --border:#d0d0d0;
+      --card:#ffffff;
+      --card-shadow: 0 6px 20px rgba(0,0,0,.06);
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin:0;
+      background:#fafafa;
+      color:#111827;
+    }
+    header{
+      padding:22px 20px 10px;
+      border-bottom:1px solid #eee;
+      background:#fff;
+      position:sticky; top:0; z-index:5;
+    }
+    h1{
+      margin:0;
+      text-align:center;
+      font-weight:800;
+      font-size:20px;
+    }
+    .layout{
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 20px 30px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items:start;
+    }
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+      overflow:hidden;
+    }
+    .card header{
+      border-bottom:1px solid #eee;
+      padding:14px 16px;
+      background: #f9fafb;
+    }
+    .card h2{ margin:0; font-size: 18px; }
+    .card .content{ padding: 14px; }
+
+    table{ border-collapse: collapse; width:100%; background:#fff; }
+    th, td{ border:1px solid #e5e7eb; text-align:center; padding:8px 10px; font-size:14px; }
+    th{ background:#f6f7fb; font-weight:700; }
+    input[type="number"]{
+      width: 60px; padding: 6px;
+      border:1px solid #d1d5db; border-radius:6px; outline:none;
+    }
+
+    .champion { background-color: var(--green-soft); }
+    .top2     { background-color: var(--orange-soft); }
+
+    .jornada-header td{
+      background:#eef2ff;
+      font-weight:700;
+      text-align:left;
+      padding:9px 12px;
+      border-color:#dbeafe;
+    }
+    .vs{ color:#6b7280; font-weight:700; width:42px; }
+
+    .team{
+      display:flex; align-items:center; gap:10px;
+      justify-content:flex-start; font-weight:600;
+    }
+    .team.center{ justify-content:center; }
+    .flag-img{
+      width:24px; height:16px; border-radius:2px;
+      box-shadow:0 0 2px rgba(0,0,0,.3); object-fit:cover;
+    }
+
+    .legend{
+      margin-top:10px; display:flex; gap:18px; align-items:center;
+      font-size:13px; color:#374151;
+      flex-wrap:wrap;
+    }
+    .legend .item{
+      display:flex; align-items:center; gap:8px;
+      padding:6px 10px; background:#f9fafb;
+      border:1px solid #e5e7eb; border-radius:10px;
+    }
+    .dot{ width:14px; height:14px; border-radius:50%;
+      display:inline-block; border:2px solid #fff;
+      box-shadow:0 0 0 1px rgba(0,0,0,.12);
+    }
+    .dot.green{ background: var(--green); }
+    .dot.orange{ background: var(--orange); }
+
+    .note{
+      margin-top:8px;
+      font-size:12px;
+      color:#555;
+      line-height:1.4;
+    }
+
+    .reset-btn{
+      margin-top:14px; padding:10px 16px;
+      background:#ef4444; color:#fff; font-weight:600;
+      border:none; border-radius:8px; cursor:pointer; transition:background .2s;
+    }
+    .reset-btn:hover{ background:#dc2626; }
+
+    .locked td{ background:#fafafa; }
+
+    @media (max-width: 960px){
+      .layout{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SIMULADOR ELIMINATORIAS CONCACAF - GRUPO A</h1>
+  </header>
+
+  <main class="layout">
+    <!-- CALENDARIO -->
+    <section class="card">
+      <header><h2>Calendario</h2></header>
+      <div class="content">
+        <table id="matches">
+          <thead>
+            <tr>
+              <th>Local</th>
+              <th>Goles</th>
+              <th class="vs">—</th>
+              <th>Goles</th>
+              <th>Visitante</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button class="reset-btn" id="resetBtn">Reiniciar estadísticas</button>
+      </div>
+    </section>
+
+    <!-- TABLA DE POSICIONES -->
+    <section class="card">
+      <header><h2>Tabla de Posiciones</h2></header>
+      <div class="content">
+        <table id="standings">
+          <thead>
+            <tr>
+              <th>Equipo</th>
+              <th>Pts</th>
+              <th>PJ</th>
+              <th>PG</th>
+              <th>PE</th>
+              <th>PP</th>
+              <th>GF</th>
+              <th>GC</th>
+              <th>DG</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="legend">
+          <div class="item"><span class="dot green"></span> Clasificado directamente a la Copa Mundial de la FIFA 2026</div>
+          <div class="item"><span class="dot orange"></span> Posible repesca intercontinental</div>
+        </div>
+        <div class="note">
+          Los dos mejores segundos lugares de los tres grupos avanzarán al torneo de repesca intercontinental de la FIFA.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ============================================================
+       BANDERAS por selección
+    ============================================================ */
+    const teams = ['El Salvador', 'Panamá', 'Guatemala', 'Surinam'];
+    const FLAGS = {
+      'El Salvador': 'https://flagcdn.com/w20/sv.png',
+      'Panamá':      'https://flagcdn.com/w20/pa.png',
+      'Guatemala':   'https://flagcdn.com/w20/gt.png',
+      'Surinam':     'https://flagcdn.com/w20/sr.png'
+    };
+
+    /* ============================================================
+       FIXTURE de partidos (J2 y J3 ajustadas)
+    ============================================================ */
+    const jornadas = [
+      [{ home: 'Surinam',   away: 'Panamá' },   { home: 'Guatemala', away: 'El Salvador' }],
+      [{ home: 'El Salvador', away: 'Surinam' },{ home: 'Panamá',    away: 'Guatemala' }],
+      [{ home: 'Surinam',   away: 'Guatemala' },{ home: 'El Salvador', away: 'Panamá' }],
+      [{ home: 'El Salvador', away: 'Guatemala' }, { home: 'Panamá', away: 'Surinam' }],
+      [{ home: 'Surinam',   away: 'El Salvador' },{ home: 'Guatemala', away: 'Panamá' }],
+      [{ home: 'Panamá',    away: 'El Salvador' },{ home: 'Guatemala', away: 'Surinam' }]
+    ];
+
+    /* ============================================================
+       JORNADAS BLOQUEADAS
+       -----------------------------------------------------------------
+       Para bloquear una jornada N (hacerla no editable y fijar
+       resultados), define lockedJornadas[N] con un array de objetos
+       que contenga los dos partidos de esa jornada en el mismo orden
+       que en el fixture 'jornadas'.
+
+       Cada objeto debe tener:
+         { home: 'EquipoLocal', away: 'EquipoVisitante',
+           homeGoals: <numero>, awayGoals: <numero> }
+
+       Ejemplo ya aplicado para la Jornada 1:
+         lockedJornadas[1] = [
+           { home:'Surinam',   away:'Panamá',      homeGoals:0, awayGoals:0 },
+           { home:'Guatemala', away:'El Salvador', homeGoals:0, awayGoals:1 }
+         ];
+
+       Al reiniciar estadísticas:
+         - Se preservan todas las jornadas bloqueadas hasta la última.
+         - Todo lo posterior se limpia.
+    ============================================================ */
+    const lockedJornadas = {
+      1: [
+        { home: 'Surinam',   away: 'Panamá',      homeGoals: 0, awayGoals: 0 },
+        { home: 'Guatemala', away: 'El Salvador', homeGoals: 0, awayGoals: 1 }
+      ]
+    };
+
+    const matches = [];
+    jornadas.forEach((jList, jIdx) => {
+      jList.forEach(m =>
+        matches.push({
+          jornada: jIdx + 1,
+          home: m.home,
+          away: m.away,
+          homeGoals: '',
+          awayGoals: ''
+        })
+      );
+    });
+
+    function applyLockedToMatches(){
+      Object.keys(lockedJornadas).forEach(jKey => {
+        const jNum = parseInt(jKey, 10);
+        const lockedGames = lockedJornadas[jNum];
+        const startIndex = (jNum - 1) * 2;
+        lockedGames.forEach((lg, i) => {
+          const m = matches[startIndex + i];
+          if (!m) return;
+          m.homeGoals = lg.homeGoals;
+          m.awayGoals = lg.awayGoals;
+        });
+      });
+    }
+
+    function getMaxLockedJornada(){
+      const keys = Object.keys(lockedJornadas).map(k => parseInt(k,10));
+      if (keys.length === 0) return 0;
+      return Math.max(...keys);
+    }
+
+    function teamCellHTML(name, centered=false){
+      const cls = centered ? 'team center' : 'team';
+      return `<div class="${cls}">
+        <img class="flag-img" src="${FLAGS[name]}" alt="${name}">
+        <span>${name}</span>
+      </div>`;
+    }
+
+    function renderCalendar(){
+      const matchBody = document.querySelector('#matches tbody');
+      matchBody.innerHTML = '';
+      let idx = 0;
+      jornadas.forEach((jList, jIndex) => {
+        const headerRow = document.createElement('tr');
+        headerRow.className = 'jornada-header';
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.textContent = `JORNADA ${jIndex + 1}`;
+        headerRow.appendChild(cell);
+        matchBody.appendChild(headerRow);
+
+        const isLocked = !!lockedJornadas[jIndex + 1];
+        jList.forEach(() => {
+          const m = matches[idx];
+          const row = document.createElement('tr');
+          if (isLocked) row.classList.add('locked');
+          if (isLocked) {
+            row.innerHTML = `
+              <td>${teamCellHTML(m.home)}</td>
+              <td>${m.homeGoals}</td>
+              <td class="vs">vs</td>
+              <td>${m.awayGoals}</td>
+              <td>${teamCellHTML(m.away)}</td>
+            `;
+          } else {
+            row.innerHTML = `
+              <td>${teamCellHTML(m.home)}</td>
+              <td><input type="number" min="0" data-index="${idx}" data-team="home" value="${m.homeGoals !== '' ? m.homeGoals : ''}"></td>
+              <td class="vs">vs</td>
+              <td><input type="number" min="0" data-index="${idx}" data-team="away" value="${m.awayGoals !== '' ? m.awayGoals : ''}"></td>
+              <td>${teamCellHTML(m.away)}</td>
+            `;
+          }
+          matchBody.appendChild(row);
+          idx++;
+        });
+      });
+      document.querySelectorAll('#matches input').forEach(inp => inp.addEventListener('input', onScoreInput));
+    }
+
+    function onScoreInput(e){
+      const input = e.target;
+      const i = parseInt(input.dataset.index, 10);
+      const side = input.dataset.team;
+      matches[i][side + 'Goals'] = input.value === '' ? '' : parseInt(input.value, 10);
+      updateStandings();
+    }
+
+    function updateStandings(){
+      const stats = {};
+      teams.forEach(t => stats[t] = {team:t, pts:0,pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,dg:0,remainingMatches:0});
+      matches.forEach(m => {
+        const {home, away, homeGoals, awayGoals} = m;
+        if (homeGoals === '' || awayGoals === '') {
+          stats[home].remainingMatches++;
+          stats[away].remainingMatches++;
+          return;
+        }
+        stats[home].pj++; stats[away].pj++;
+        stats[home].gf += homeGoals; stats[home].gc += awayGoals;
+        stats[away].gf += awayGoals; stats[away].gc += homeGoals;
+        if (homeGoals > awayGoals) { stats[home].pg++; stats[away].pp++; stats[home].pts += 3; }
+        else if (awayGoals > homeGoals) { stats[away].pg++; stats[home].pp++; stats[away].pts += 3; }
+        else { stats[home].pe++; stats[away].pe++; stats[home].pts++; stats[away].pts++; }
+      });
+      teams.forEach(t => stats[t].dg = stats[t].gf - stats[t].gc);
+      const standings = Object.values(stats).sort((a,b)=>(b.pts-a.pts)||(b.dg-a.dg)||(b.gf-a.gf));
+      const totalPerTeam = 6;
+      const allPlayed = teams.every(t => stats[t].pj === totalPerTeam);
+      let champion = null, top2 = [];
+      const maxPoints = {};
+      teams.forEach(t => maxPoints[t] = stats[t].pts + stats[t].remainingMatches * 3);
+      if (standings.length >= 1) {
+        const leader = standings[0], second = standings[1];
+        if (allPlayed) {
+          champion = leader.team;
+          if (second) top2.push(second.team);
+        } else {
+          const someoneCanReach = standings.slice(1).some(r => maxPoints[r.team] >= leader.pts);
+          if (!someoneCanReach) champion = leader.team;
+          const canDrop = standings.slice(2).some(r => maxPoints[r.team] >= leader.pts);
+          if (!canDrop) top2.push(leader.team);
+          if (second) {
+            const others = standings.slice(2).some(r => maxPoints[r.team] >= second.pts);
+            if (!others) top2.push(second.team);
+          }
+        }
+      }
+      const tbody = document.querySelector('#standings tbody');
+      tbody.innerHTML = '';
+      standings.forEach((r,i) => {
+        const tr = document.createElement('tr');
+        if (r.team === champion) tr.classList.add('champion');
+        else if (top2.includes(r.team)||(allPlayed&&i===1)) tr.classList.add('top2');
+        tr.innerHTML = `<td>${teamCellHTML(r.team,true)}</td>
+          <td>${r.pts}</td><td>${r.pj}</td><td>${r.pg}</td>
+          <td>${r.pe}</td><td>${r.pp}</td><td>${r.gf}</td>
+          <td>${r.gc}</td><td>${r.dg}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function resetAll(){
+      const maxLocked = getMaxLockedJornada();
+      matches.forEach((m, idx) => {
+        if (m.jornada <= maxLocked) {
+          const locked = lockedJornadas[m.jornada];
+          if (locked) {
+            const pos = (m.jornada - 1) * 2;
+            const which = idx - pos;
+            m.homeGoals = locked[which]?.homeGoals ?? '';
+            m.awayGoals = locked[which]?.awayGoals ?? '';
+          }
+        } else {
+          m.homeGoals = '';
+          m.awayGoals = '';
+        }
+      });
+      renderCalendar();
+      updateStandings();
+    }
+
+    applyLockedToMatches();
+    renderCalendar();
+    updateStandings();
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+  </script>
+</body>
+</html>
